@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4f93d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>አደባባይ አፓርትመንት</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f2e6;--card:#fffdf8;--ink:#232830;--mut:#59626e;--line:#d8cfba;--brick:#a4472d;--leaf:#3f6b22;--sky:#4f93d8}
+@media(prefers-color-scheme:dark){:root{--bg:#1b2027;--card:#252b34;--ink:#f3ead8;--mut:#b9c0c9;--line:#414a56;--brick:#e08a6d;--leaf:#9ccb72}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,"Noto Sans Ethiopic",system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding:12px}header,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:1.4rem;margin:0 auto 0 0}h2{font-size:1.15rem;border-left:6px solid var(--brick);padding-left:8px;margin:28px 0 10px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;max-width:100%}
+button{cursor:pointer;font-weight:600}.p{background:#232830;color:#fff}:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+#hero{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:12/5;min-height:190px}#hero svg,#hero img{width:100%;height:100%;object-fit:cover;display:block}
+.curb{height:10px;background:repeating-linear-gradient(90deg,#222 0 24px,#fff 24px 48px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.wide{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.c{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}.c b.k{display:block;font-size:1.3rem}small{color:var(--mut)}
+.bar{height:10px;background:var(--brick);border-radius:3px;min-width:2px}
+.scroll{overflow:auto;max-height:420px}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(560px,94vw);max-height:90vh}
+label{display:block}label>*{width:100%}
+#toast{position:fixed;bottom:12px;left:12px;right:12px;margin:auto;max-width:420px;background:#232830;color:#fff;padding:10px;border-radius:8px;display:none;z-index:9}
+#err,#banner{background:#ffe2a8;color:#232830;padding:8px 12px;border-radius:8px;margin-bottom:8px}[hidden]{display:none!important}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-content:center;gap:10px;text-align:center}
+.demo .edit{display:none!important}.demo .pii{filter:blur(5px)}
+@media print{body>*:not(dialog),dialog button{display:none!important}dialog{position:static;border:0;color:#000;background:#fff}}
+</style>
+</head>
+<body>
+<header><h1>አደባባይ አፓርትመንት</h1><small id="saved" aria-live="polite"></small>
+<button data-a="bell">🔔 <b id="badge">0</b></button><button data-a="demo">የማሳያ ሁነታ</button><button data-a="pin" class="edit">PIN</button></header>
+<main>
+<div id="err" role="alert" hidden></div><div id="banner" hidden></div>
+<div id="hero"></div><div class="curb"></div>
+<p><b id="today"></b><br>በአረንጓዴ ግቢ ዙሪያ የተገነቡ ዘመናዊ ቤቶች፦ 🅿️ መኪና ማቆሚያ፣ 🛡️ የ24 ሰዓት ጥበቃ፣ 🌳 የጋራ ግቢና ጎጆ፣ ⚡ ተጠባባቂ ጀነሬተር፣ 💧 የውሃ ታንከር።</p>
+<div class="grid" id="kpi"></div>
+<div class="grid wide" id="charts" style="margin-top:10px"></div>
+
+<h2>ክፍሎችና ተከራዮች</h2>
+<div class="row" id="filters">
+<input id="q" placeholder="ፈልግ (ስም፣ ስልክ፣ ቁጥር)" aria-label="ፈልግ"><select id="fb" aria-label="ብሎክ"></select>
+<select id="fs" aria-label="ሁኔታ"><option value="">ሁሉም ሁኔታ</option><option value="v">ክፍት</option><option value="r">የተከራየ</option><option value="m">ጥገና</option></select>
+<input id="fbd" type="number" min="0" placeholder="መኝታ" aria-label="መኝታ" style="width:80px">
+<input id="min" type="number" placeholder="ኪራይ ከ" aria-label="ዝቅተኛ ኪራይ" style="width:100px"><input id="max" type="number" placeholder="እስከ" aria-label="ከፍተኛ ኪራይ" style="width:100px">
+<select id="sort" aria-label="ደርድር"><option value="no">በቁጥር</option><option value="rent">በኪራይ</option><option value="tenant">በስም</option></select>
+<button class="p edit" data-a="add" data-c="units">+ ክፍል</button></div>
+<div class="c scroll" id="units"></div>
+<div id="lists"></div>
+<h2>የእንቅስቃሴና ማስታወሻ ታሪክ</h2><div class="c scroll" id="log"></div>
+<h2>ውሂብ</h2>
+<div class="row"><button data-a="json">JSON ምትኬ</button><button data-a="csv">CSV</button><button data-a="imp" class="edit">JSON አስገባ</button><button data-a="reset" class="edit">የማሳያ ውሂብ መልስ</button><button data-a="notify">የአሳሽ ማንቂያ</button><input type="file" id="file" accept=".json" hidden></div>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<div id="lock" hidden><b>የአካባቢ ስክሪን ቁልፍ (የአገልጋይ ደህንነት አይደለም)</b><input id="pinin" type="password" inputmode="numeric" aria-label="PIN"><button class="p" data-a="unlock">ክፈት</button></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),KEY='apt_v1';
+const fail=()=>{const e=$('err');if(e){e.hidden=false;e.textContent='ስህተት ተፈጥሯል። ገጹን ያድሱ፤ JSON ምትኬ ይያዙ።'}};
+window.onerror=fail;window.addEventListener('unhandledrejection',fail);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const etb=n=>(+n||0).toLocaleString('en-US')+' ብር';
+const pad=n=>String(n).padStart(2,'0'),iso=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const month=()=>iso().slice(0,7),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ec=d=>{try{return new Intl.DateTimeFormat('am-ET-u-ca-ethiopic',{dateStyle:'long'}).format(d?new Date(d+'T12:00'):new Date)}catch{return''}};
+const ST={v:'ክፍት',r:'የተከራየ',m:'ጥገና'},PS={Paid:'የተከፈለ',Pending:'በመጠባበቅ',Overdue:'ያለፈበት'};
+
+// [key, label, type or options]
+const F={
+units:[['block','ብሎክ'],['no','የክፍል ቁጥር'],['floor','ፎቅ','number'],['beds','መኝታ','number'],['area','ስፋት m²','number'],['tenant','ተከራይ'],['phone','ስልክ','tel'],['moveIn','የገባበት','date'],['start','ውል መጀመሪያ','date'],['end','ውል ማብቂያ','date'],['deposit','ዋስትና','number'],['rent','ወርሃዊ ኪራይ','number'],['due','የክፍያ ቀን (1-28)','number'],['status','ሁኔታ',ST],['ePrev','መብራት የቀድሞ','number'],['eNow','መብራት የአሁን','number'],['eRate','የመብራት ታሪፍ','number'],['wPrev','ውሃ የቀድሞ','number'],['wNow','ውሃ የአሁን','number'],['wRate','የውሃ ታሪፍ','number'],['notes','ማስታወሻ']],
+payments:[['unit','ክፍል',{}],['month','ወር','month'],['amount','ጠቅላላ (ኪራይ+ፍጆታ)','number'],['rentPart','የኪራይ ድርሻ','number'],['method','ዘዴ',{Cash:'ጥሬ ገንዘብ',Bank:'ባንክ',Telebirr:'ቴሌብር'}],['status','ሁኔታ',PS]],
+expenses:[['date','ቀን','date'],['cat','ዓይነት',{ጥገና:'ጥገና',ጥበቃ:'የጥበቃ ደሞዝ',ጽዳት:'ጽዳት',ነዳጅ:'የጀነሬተር ነዳጅ'}],['amount','መጠን','number'],['note','ማስታወሻ']],
+tickets:[['where','ቦታ/ክፍል'],['title','ችግር'],['priority','ቅድሚያ',{Low:'ዝቅተኛ',Medium:'መካከለኛ',Urgent:'አስቸኳይ'}],['state','ሁኔታ',{Open:'ክፍት',Progress:'በሂደት',Resolved:'ተፈቷል'}]],
+staff:[['name','ስም'],['role','ሥራ',{ጥበቃ:'ጥበቃ',ጽዳት:'ጽዳት',ቧንቧ:'ቧንቧ ሠራተኛ',ኤሌክትሪክ:'ኤሌክትሪሺያን'}],['phone','ስልክ','tel']]};
+const TITLE={payments:'የኪራይ መዝገብ',expenses:'ወጪዎች',tickets:'የጥገና ጥያቄዎች',staff:'የሠራተኞች ማውጫ'};
+
+function seed(){
+ const names=['አበበ ከበደ','ሰላም ተስፋዬ','ዮናስ አለሙ','ሄለን ገብሬ','ዳዊት መኮንን','ማርታ ኃይሉ','ሳሙኤል ታደሰ','ሩት በቀለ'];
+ const d=n=>{const x=new Date;x.setDate(x.getDate()+n);return iso(x)};
+ const units=Array.from({length:12},(_,i)=>{const s=i%6==4?'v':i==11?'m':'r',t=s=='r'?names[i%8]:'';
+  return{id:'u'+i,block:'ABC'[i%3],no:'ABC'[i%3]+'-'+(101+i),floor:1+(i%4),beds:1+(i%3),area:55+i%3*25,tenant:t,phone:t?'09110000'+pad(i):'',moveIn:t?d(-300):'',start:t?d(-300):'',end:t?d(i==1?20:120+i*9):'',deposit:30000,rent:14000+i%3*5000,due:5+i%3*5,status:s,ePrev:100,eNow:160+i,eRate:3,wPrev:20,wNow:27,wRate:15,notes:''}});
+ const payments=units.filter((u,i)=>u.status=='r'&&i%2==0).map(u=>({id:uid(),unit:u.id,ul:u.no,month:month(),amount:bill(u),rentPart:u.rent,method:'Telebirr',status:'Paid'}));
+ return{v:1,units,payments,expenses:[{id:'e1',date:d(0),cat:'ጥበቃ',amount:12000,note:''},{id:'e2',date:d(0),cat:'ነዳጅ',amount:4500,note:''}],tickets:[{id:'t1',where:'C-112',title:'የውሃ ቧንቧ መፍሰስ',priority:'Urgent',state:'Open'}],staff:[{id:'s1',name:'ተስፋ (ማሳያ)',role:'ጥበቃ',phone:'0900000001'}],log:[],snooze:{},pin:'',notified:''};
+}
+const valid=o=>o&&o.v===1&&Object.keys(F).every(k=>Array.isArray(o[k])&&o[k].every(x=>x&&typeof x.id=='string'));
+const fill=o=>({log:[],snooze:{},pin:'',notified:'',...o,v:1});
+const util=u=>Math.max(0,u.eNow-u.ePrev)*u.eRate+Math.max(0,u.wNow-u.wPrev)*u.wRate||0;
+const bill=u=>(+u.rent||0)+util(u);
+
+let db,demo=false,undoState,timer;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));$('saved').textContent='ተቀምጧል '+new Date().toLocaleTimeString()}catch{$('saved').textContent='⚠️ አልተቀመጠም'}}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=fill(JSON.parse(raw));if(valid(o))db=o;else localStorage.setItem(KEY+'_bak',raw)}}catch{try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch{}}
+db=db||seed();
+
+const note=m=>db.log.unshift({t:new Date().toLocaleString(),m});
+function toast(m,undo){const t=$('toast');t.innerHTML=esc(m)+(undo?' <button data-a="undo" style="color:#232830;background:#fff">መልስ (Undo)</button>':'');t.style.display='block';clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',8000)}
+function change(msg,fn){undoState=JSON.stringify(db);fn();note(msg);save();render();toast(msg,true)}
+const paid=(u,m=month())=>db.payments.some(p=>p.unit==u.id&&p.month==m&&p.status=='Paid');
+function alerts(){const out=[];for(const u of db.units){if(u.status!='r')continue;
+ if(!paid(u)&&db.snooze[u.id]!=month())out.push({u,type:'rent',late:new Date().getDate()>(+u.due||5)});
+ if(u.end){const n=Math.round((new Date(u.end)-new Date(iso()))/864e5);if(n<=30)out.push({u,type:'lease',n})}}return out}
+const alertHTML=a=>`<div class="c"><b>${esc(a.u.no)}</b> <span class="pii">${esc(a.u.tenant)}</span><br>${a.type=='rent'?(a.late?'ክፍያ አልፎበታል: ':'ክፍያ ይጠበቃል: ')+etb(bill(a.u))+`<div class="row edit"><button data-a="pay" data-id="${esc(a.u.id)}">ተከፍሏል</button><button data-a="snooze" data-id="${esc(a.u.id)}">ለዚህ ወር አቆይ</button><button data-a="copy" data-id="${esc(a.u.id)}">መልእክት ቅዳ</button></div>`:(a.n<0?'ውሉ አብቅቷል':`ውሉ በ${a.n} ቀን ያበቃል`)+` (${esc(a.u.end)} / ${esc(ec(a.u.end))})`}</div>`;
+
+function chart(title,rows){const max=Math.max(1,...rows.map(r=>r[1]));return`<div class="c"><b>${title}</b>${rows.map(r=>`<div>${esc(r[0])}: ${r[1].toLocaleString()}<div class="bar" style="width:${r[1]/max*100}%"></div></div>`).join('')}</div>`}
+function table(c,rows){const cols=c=='units'?['no','block','beds','tenant','phone','rent','status','end']:F[c].map(f=>f[0]);
+ const show=(r,k)=>{const f=F[c].find(f=>f[0]==k),v=r[k];if(c=='payments'&&k=='unit')return esc(r.ul);if(c=='units'&&k=='status')return`<select class="edit" data-st="${esc(r.id)}" aria-label="ሁኔታ">${opts(ST,v)}</select>`;if(['rent','amount','rentPart'].includes(k))return etb(v);const s=esc(typeof f[2]=='object'?f[2][v]||v:v);return['tenant','phone'].includes(k)?`<span class="pii">${s}</span>`:s};
+ return rows.length?`<table><tr>${cols.map(k=>`<th>${F[c].find(f=>f[0]==k)[1]}</th>`).join('')}<th></th></tr>${rows.map(r=>`<tr>${cols.map(k=>`<td>${show(r,k)}</td>`).join('')}<td>${c=='payments'?`<button data-a="receipt" data-id="${esc(r.id)}">ደረሰኝ</button>`:''}<span class="edit"><button data-a="edit" data-c="${c}" data-id="${esc(r.id)}">አርም</button>${c=='units'?`<button data-a="dup" data-id="${esc(r.id)}">ቅጂ</button>`:''}<button data-a="del" data-c="${c}" data-id="${esc(r.id)}">ሰርዝ</button></span></td></tr>`).join('')}</table>`:'ምንም መዝገብ የለም።'}
+const opts=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}"${k==v?' selected':''}>${esc(l)}</option>`).join('');
+
+function renderUnits(){const q=$('q').value.toLowerCase(),b=$('fb').value,s=$('fs').value,bd=$('fbd').value,lo=+$('min').value,hi=+$('max').value||1e12,k=$('sort').value;
+ $('units').innerHTML=table('units',db.units.filter(u=>`${u.no} ${u.tenant} ${u.phone}`.toLowerCase().includes(q)&&(!b||u.block==b)&&(!s||u.status==s)&&(!bd||u.beds==bd)&&u.rent>=lo&&u.rent<=hi).sort((x,y)=>k=='rent'?x.rent-y.rent:String(x[k]).localeCompare(String(y[k]))))}
+function render(){const U=db.units,m=month(),rented=U.filter(u=>u.status=='r'),sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
+ const got=db.payments.filter(p=>p.month==m&&p.status=='Paid'),rev=sum(got,'amount'),exp=sum(db.expenses.filter(e=>e.date?.startsWith(m)),'amount'),due=sum(rented,'rent');
+ $('today').textContent=`${iso()} | ${ec()}`;
+ $('kpi').innerHTML=[['ጠቅላላ ክፍሎች',U.length],['የተከራዩ',rented.length],['ክፍት',U.filter(u=>u.status=='v').length],['በጥገና ላይ',U.filter(u=>u.status=='m').length],['ወርሃዊ ገቢ (የተሰበሰበ)',etb(rev)],['የአሰባሰብ መጠን (ኪራይ)',(due?Math.min(100,Math.round(sum(got,'rentPart')/due*100)):0)+'%'],['የተጣራ ወርሃዊ ትርፍ',etb(rev-exp)]].map(([l,v])=>`<div class="c"><small>${l}</small><b class="k">${v}</b></div>`).join('');
+ const blocks=[...new Set(U.map(u=>String(u.block)))].sort(),a=alerts(),unpaid=a.filter(x=>x.type=='rent');
+ $('charts').innerHTML=chart('ገቢ እና ወጪ (ይህ ወር)',[['ገቢ',rev],['ወጪ',exp]])+chart('የተከራዩ በብሎክ (%)',blocks.map(b=>{const l=U.filter(u=>u.block==b);return[b,Math.round(l.filter(u=>u.status=='r').length/l.length*100)]}))+chart('የክፍያ ሁኔታ',[['የተከፈለ',rented.filter(u=>paid(u)).length],['በመጠባበቅ',unpaid.filter(x=>!x.late).length],['ያለፈበት',unpaid.filter(x=>x.late).length]]);
+ const cur=$('fb').value;$('fb').innerHTML='<option value="">ሁሉም ብሎክ</option>'+opts(Object.fromEntries(blocks.map(b=>[b,b])),cur);
+ renderUnits();
+ $('lists').innerHTML=Object.keys(TITLE).map(c=>`<h2>${TITLE[c]}</h2><button class="p edit" data-a="add" data-c="${c}">+ አዲስ</button><div class="c scroll">${table(c,db[c])}</div>`).join('');
+ $('log').innerHTML=db.log.map(l=>`<div><small>${esc(l.t)}</small> ${esc(l.m)}</div>`).join('')||'ገና ታሪክ የለም።';
+ $('badge').textContent=a.length;$('banner').hidden=!a.length;$('banner').innerHTML=`${a.length} ማስታወሻዎች አሉ <button data-a="bell">ተመልከት</button>`;
+ if($('dlg').open&&$('dlg').dataset.k=='bell')$('dlg').innerHTML=bellHTML();
+}
+const close='<button data-a="close">ዝጋ</button>';
+const bellHTML=()=>`<h2>ማስታወሻዎች</h2>${alerts().map(alertHTML).join('')||'ምንም ማስታወሻ የለም።'}<p>${close}</p>`;
+function open(html,k=''){const d=$('dlg');d.dataset.k=k;d.innerHTML=html;if(!d.open)d.showModal()}
+function form(c,id){const r=db[c].find(x=>x.id==id)||{month:month(),date:iso(),status:c=='units'?'v':'Paid',due:5};
+ open(`<form data-c="${c}" data-id="${esc(id||'')}"><div class="grid">${F[c].map(([k,l,t='text'])=>{if(c=='payments'&&k=='unit')t=Object.fromEntries(db.units.map(u=>[u.id,u.no+' ('+bill(u)+')']));
+  return`<label>${l}${typeof t=='object'?`<select name="${k}">${opts(t,r[k])}</select>`:`<input name="${k}" type="${t}" value="${esc(r[k])}"${t=='number'?' min="0" step="any"':''}${['block','no','month','amount','title','name','date'].includes(k)?' required':''}>`}</label>`}).join('')}</div>${c=='payments'?'<small>የኪራይ ድርሻ ባዶ ከሆነ የክፍሉ ኪራይ ይወሰዳል።</small>':''}<p><button class="p">አስቀምጥ</button> ${close}</p></form>`)}
+function upsertPay(p){db.payments=db.payments.filter(x=>x.id!=p.id&&!(x.unit==p.unit&&x.month==p.month));db.payments.push(p)}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const hash=s=>String([...s].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7));
+let incoming;
+const act={
+ add:d=>form(d.c),edit:d=>form(d.c,d.id),close:()=>$('dlg').close(),
+ del:d=>change('መዝገብ ተሰርዟል',()=>db[d.c]=db[d.c].filter(x=>x.id!=d.id)),
+ dup:d=>change('ክፍል ተቀድቷል',()=>db.units.push({...db.units.find(u=>u.id==d.id),id:uid(),no:db.units.find(u=>u.id==d.id).no+'-ቅጂ',tenant:'',phone:'',moveIn:'',start:'',end:'',status:'v'})),
+ pay:d=>{const u=db.units.find(u=>u.id==d.id);change(u.no+' ተከፍሏል',()=>upsertPay({id:uid(),unit:u.id,ul:u.no,month:month(),amount:bill(u),rentPart:+u.rent,method:'Cash',status:'Paid'}))},
+ snooze:d=>change('ማስታወሻ ለዚህ ወር ቆይቷል',()=>db.snooze[d.id]=month()),
+ copy:d=>{const u=db.units.find(u=>u.id==d.id),t=`ሰላም ${u.tenant}፣ የክፍል ${u.no} የ${month()} ክፍያ ${etb(bill(u))} (ኪራይ ${etb(u.rent)}፣ ፍጆታ ${etb(util(u))}) በየወሩ ቀን ${u.due} ይከፈላል። እባክዎ ይክፈሉ። እናመሰግናለን።`;
+  const manual=()=>open(`<label>ይቅዱ<textarea rows="6">${esc(t)}</textarea></label>${close}`);
+  navigator.clipboard?navigator.clipboard.writeText(t).then(()=>{note(u.no+' የማስታወሻ መልእክት ተቀድቷል');save();render();toast('ተቀድቷል')},manual):manual()},
+ bell:()=>open(bellHTML(),'bell'),
+ undo:()=>{if(!undoState)return;const log=db.log;db=JSON.parse(undoState);db.log=log;undoState=null;note('ለውጥ ተመልሷል');save();render();toast('ተመልሷል')},
+ receipt:d=>{const p=db.payments.find(x=>x.id==d.id),u=db.units.find(u=>u.id==p.unit)||{};open(`<h2>አደባባይ አፓርትመንት: ደረሰኝ</h2><p>ቁጥር: ${esc(p.id)}<br>ክፍል: ${esc(p.ul)}<br>ተከራይ: ${esc(u.tenant)}<br>ወር: ${esc(p.month)}<br>ኪራይ: ${etb(p.rentPart)}<br>ፍጆታ: ${etb(p.amount-p.rentPart)}<br><b>ጠቅላላ: ${etb(p.amount)}</b><br>ዘዴ: ${esc(p.method)} | ${PS[p.status]||''}<br>${iso()} | ${esc(ec())}</p><button class="p" data-a="print">አትም</button> ${close}`)},
+ print:()=>window.print(),
+ demo:()=>{demo=!demo;document.body.classList.toggle('demo',demo)},
+ reset:()=>change('የማሳያ ውሂብ ተመልሷል',()=>db={...seed(),log:db.log,pin:db.pin}),
+ json:()=>download('apartment-backup.json',JSON.stringify({...db,pin:''},null,2),'application/json'),
+ csv:()=>{const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};const keys=F.units.map(f=>f[0]);download('units.csv','\ufeff'+[F.units.map(f=>f[1]),...db.units.map(u=>keys.map(k=>u[k]))].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')},
+ imp:()=>$('file').click(),
+ confirm:()=>{$('dlg').close();change('ምትኬ ገብቷል',()=>db={...incoming,log:[...db.log,...incoming.log],pin:db.pin})},
+ pin:()=>open(`<label>አዲስ PIN (ባዶ = ቁልፍ አጥፋ)<input id="newpin" type="password" inputmode="numeric"></label><small>የአካባቢ ስክሪን ቁልፍ ብቻ ነው።</small><p><button class="p" data-a="setpin">አስቀምጥ</button> ${close}</p>`),
+ setpin:()=>{const v=$('newpin').value;db.pin=v?hash(v):'';save();$('dlg').close();toast('PIN ተቀይሯል')},
+ unlock:()=>{if(hash($('pinin').value)==db.pin){$('lock').hidden=true;document.querySelector('main').inert=document.querySelector('header').inert=false}else toast('የተሳሳተ PIN')},
+ notify:()=>{if(!('Notification'in window))return toast('አሳሹ አይደግፍም፤ የውስጥ ማስታወሻ ይሠራል');Notification.requestPermission().then(p=>p=='granted'?push():toast('አልተፈቀደም፤ የውስጥ ማስታወሻ ይሠራል'))}
+};
+function push(){try{const n=alerts().length;if(n&&window.Notification&&Notification.permission=='granted'&&db.notified!=iso()){new Notification('አደባባይ አፓርትመንት',{body:n+' ማስታወሻዎች አሉ'});db.notified=iso();save()}}catch{}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a]?.(b.dataset)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,{c,id}=f.dataset,r={...db[c].find(x=>x.id==id),...Object.fromEntries(new FormData(f)),id:id||uid()};
+ for(const[k,,t]of F[c])if(t=='number'&&r[k]!=='')r[k]=+r[k];
+ if(c=='payments'){const u=db.units.find(u=>u.id==r.unit);if(!u)return toast('መጀመሪያ ክፍል ይጨምሩ');r.ul=u.no;if(r.rentPart==='')r.rentPart=Math.min(+u.rent,r.amount)}
+ if(c=='units'&&db.units.some(u=>u.id!=r.id&&u.no==r.no))return toast('የክፍል ቁጥሩ ተይዟል');
+ $('dlg').close();change((id?'ተስተካክሏል: ':'ተጨምሯል: ')+(r.no||r.ul||r.title||r.name||r.cat),()=>{if(c=='payments')return upsertPay(r);const i=db[c].findIndex(x=>x.id==r.id);i<0?db[c].push(r):db[c][i]=r})});
+document.addEventListener('change',e=>{const id=e.target.dataset.st;if(id){const v=e.target.value,u=db.units.find(u=>u.id==id);change(u.no+' → '+ST[v],()=>u.status=v)}});
+$('filters').addEventListener('input',renderUnits);
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=fill(JSON.parse(await f.text()));if(!valid(o)||!Array.isArray(o.log))throw 0;incoming=o;open(`<h2>ቅድመ እይታ</h2><p>ክፍሎች: ${o.units.length} | ክፍያዎች: ${o.payments.length} | ወጪዎች: ${o.expenses.length}</p><p>አሁን ያለው ውሂብ ይተካል።</p><button class="p" data-a="confirm">አስገባ</button> ${close}`)}catch{toast('ትክክለኛ apt_v1 ፋይል አይደለም')}});
+$('pinin').addEventListener('keydown',e=>{if(e.key=='Enter')act.unlock()});
+
+function hero(){const R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+ const block=(x,y,w,accent)=>{let s=R(x,y,w,330-y,'#f1e6cc')+R(x+w*.38,y-12,w*.24,342-y,accent);for(let j=y+15;j<310;j+=46)for(const k of[.06,.41,.68]){s+=R(x+w*k,j,w*.24,30,'#2c3948');if(k!=.41)s+=`<path d="M${x+w*k-4} ${j+18}h${w*.24+8}v16h${-w*.24-8}z" fill="none" stroke="#1d2127" stroke-width="3"/>`}return s};
+ let s=R(0,0,960,400,'#7db7ea')+'<g fill="#fff"><ellipse cx="260" cy="55" rx="70" ry="16"/><ellipse cx="710" cy="35" rx="90" ry="18"/></g>'+block(0,30,210,'#a4593d')+block(330,90,300,'#777f89')+block(750,30,210,'#59626e')+block(220,140,100,'#59626e')+block(640,140,100,'#a4593d')+R(0,320,960,80,'#cdb190')+'<ellipse cx="480" cy="355" rx="270" ry="40" fill="#5d9436" stroke="#fff" stroke-width="10"/><ellipse cx="480" cy="355" rx="270" ry="40" fill="none" stroke="#222" stroke-width="10" stroke-dasharray="22"/>';
+ s+=R(420,285,7,65,'#222')+R(533,285,7,65,'#222')+'<path d="M390 290L480 235L570 290Z" fill="#bd5435"/>';
+ for(const x of[270,350,610,690])s+=R(x,300,4,50,'#6b4a2b')+`<circle cx="${x+2}" cy="295" r="20" fill="#4d7c2a"/>`;
+ $('hero').innerHTML=`<svg viewBox="0 0 960 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="የአፓርትመንት ግቢ ሥዕል">${s}</svg>`;
+ const img=new Image;img.alt='የአፓርትመንት ግቢ';img.onload=()=>$('hero').replaceChildren(img);img.src='hero.jpg'}
+hero();save();render();push();
+if(db.pin){$('lock').hidden=false;document.querySelector('main').inert=document.querySelector('header').inert=true}
+</script>
+</body>
+</html>
